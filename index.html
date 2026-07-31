@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>老街食堂 · 家的味道</title>
+<style>
+/* ===== CSS Reset & Variables ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --orange:#E8632E;--orange-hover:#D15522;--orange-light:#FFF0E8;
+  --bg:#FEF9F3;--card-bg:#FFFFFF;--text:#2C241A;--text-light:#7A6E63;
+  --border:#EDE4D8;--shadow:0 2px 12px rgba(0,0,0,0.06);--shadow-hover:0 8px 28px rgba(0,0,0,0.10);
+  --radius:14px;--radius-sm:10px;--transition:0.2s ease;
+}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;
+}
+
+/* ===== Layout ===== */
+.app{display:flex;min-height:100vh;max-width:1400px;margin:0 auto}
+.menu-area{flex:1 1 67%;padding:24px 20px 40px;overflow-y:auto}
+.cart-area{flex:0 0 370px;position:sticky;top:0;height:100vh;padding:24px 20px;overflow-y:auto;
+  background:var(--card-bg);border-left:1px solid var(--border);display:flex;flex-direction:column}
+
+/* ===== Header ===== */
+.header{margin-bottom:24px}
+.header h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;color:var(--text)}
+.header .tagline{font-size:0.9rem;color:var(--text-light);margin-top:2px}
+
+/* ===== Category Tabs ===== */
+.cat-tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.cat-tab{padding:7px 18px;border-radius:20px;border:1.5px solid var(--border);
+  background:var(--card-bg);font-size:0.88rem;cursor:pointer;transition:var(--transition);
+  color:var(--text-light);font-weight:500;user-select:none}
+.cat-tab:hover{border-color:var(--orange);color:var(--orange)}
+.cat-tab.active{background:var(--orange);color:#fff;border-color:var(--orange)}
+
+/* ===== Menu Grid ===== */
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+@media(max-width:640px){.menu-grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+.menu-card{
+  background:var(--card-bg);border-radius:var(--radius);overflow:hidden;
+  box-shadow:var(--shadow);transition:transform var(--transition),box-shadow var(--transition);
+  cursor:default;display:flex;flex-direction:column}
+.menu-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
+.menu-card .img-wrap{position:relative;padding-top:66%;overflow:hidden;background:#F0EBE3}
+.img-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--text-light);font-size:1.8rem}
+.img-placeholder span{font-size:0.78rem;font-weight:500;color:var(--text-light);opacity:0.7}
+.menu-card .img-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.menu-card .info{padding:12px 14px 14px;display:flex;flex-direction:column;flex:1}
+.menu-card .name{font-size:1rem;font-weight:700;margin-bottom:2px}
+.menu-card .desc{font-size:0.78rem;color:var(--text-light);margin-bottom:8px;line-height:1.4}
+.menu-card .price-row{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+.menu-card .price{font-size:1.25rem;font-weight:800;color:var(--orange)}
+.menu-card .price .unit{font-size:0.75rem;font-weight:400}
+.menu-card .qty-ctrl{display:flex;align-items:center;gap:6px}
+.qty-btn{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border);
+  background:var(--card-bg);font-size:1rem;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:var(--transition);
+  color:var(--text);user-select:none}
+.qty-btn:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
+.qty-btn.minus:hover{background:#e74c3c;border-color:#e74c3c}
+.qty-num{font-size:0.9rem;font-weight:600;min-width:18px;text-align:center}
+
+/* ===== Cart Sidebar ===== */
+.cart-area h2{font-size:1.3rem;font-weight:700;margin-bottom:16px}
+.cart-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--text-light);gap:10px}
+.cart-empty svg{opacity:0.3}
+.cart-list{flex:1;overflow-y:auto;margin-bottom:12px}
+.cart-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.cart-item .ci-name{flex:1;font-size:0.92rem;font-weight:600}
+.cart-item .ci-price{font-size:0.82rem;color:var(--text-light);white-space:nowrap}
+.cart-item .ci-qty{display:flex;align-items:center;gap:4px;margin:0 8px}
+.cart-item .ci-subtotal{font-size:0.95rem;font-weight:700;color:var(--orange);min-width:50px;text-align:right}
+.cart-item .ci-del{width:24px;height:24px;border:none;background:none;cursor:pointer;
+  font-size:1.1rem;color:var(--text-light);opacity:0.5;transition:var(--transition);line-height:1}
+.cart-item .ci-del:hover{opacity:1;color:#e74c3c}
+
+.cart-footer{border-top:2px solid var(--orange);padding-top:12px}
+.cart-footer .row{display:flex;justify-content:space-between;font-size:0.88rem;padding:2px 0;color:var(--text-light)}
+.cart-footer .row.promo{color:#27ae60}
+.cart-footer .row.total{font-size:1.25rem;font-weight:800;color:var(--text);margin-top:4px}
+.cart-footer .row.total .val{color:var(--orange)}
+.btn-submit{width:100%;padding:14px;border:none;border-radius:var(--radius-sm);margin-top:12px;
+  background:var(--orange);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer;
+  transition:var(--transition);letter-spacing:0.5px}
+.btn-submit:hover{background:var(--orange-hover);box-shadow:0 4px 16px rgba(232,99,46,0.3)}
+.btn-submit:disabled{background:#ccc;cursor:not-allowed;box-shadow:none}
+.btn-submit:disabled:hover{background:#ccc;box-shadow:none}
+
+/* ===== Submitted Orders ===== */
+.submitted-section{margin-top:20px;border-top:2px solid var(--border);padding-top:14px;flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.submitted-section h3{font-size:1rem;font-weight:700;margin-bottom:10px;color:var(--text)}
+.submitted-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.order-card{background:var(--bg);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.82rem}
+.order-card .oc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.order-card .oc-id{font-weight:700;color:var(--orange);font-size:0.9rem}
+.order-card .oc-time{font-size:0.75rem;color:var(--text-light)}
+.order-card .oc-items{color:var(--text-light);line-height:1.5;margin-bottom:4px}
+.order-card .oc-total{font-weight:700;color:var(--text);text-align:right}
+.order-card .oc-total .val{color:var(--orange)}
+.checkout-hint{width:100%;padding:10px 12px;border-radius:var(--radius-sm);
+  margin-top:10px;background:var(--orange-light);color:var(--orange);font-size:0.84rem;
+  font-weight:500;text-align:center;letter-spacing:0.5px}
+
+/* ===== Modal ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:var(--radius);padding:28px 24px;max-width:420px;width:100%;
+  max-height:80vh;overflow-y:auto;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.modal h3{font-size:1.5rem;margin-bottom:16px}.modal .check-icon{font-size:3rem;margin-bottom:10px}
+.modal .order-items{text-align:left;margin:12px 0;border-top:1px solid var(--border);padding-top:10px}
+.modal .order-items .oi-row{display:flex;justify-content:space-between;padding:4px 0;font-size:0.9rem}
+.modal .order-total{font-size:1.3rem;font-weight:800;color:var(--orange);margin:12px 0}
+.modal .btn-close{width:100%;padding:12px;border:none;border-radius:var(--radius-sm);
+  background:var(--orange);color:#fff;font-size:1rem;cursor:pointer;font-weight:600}
+.modal .btn-close:hover{background:var(--orange-hover)}
+
+/* ===== AI Chat Widget ===== */
+.ai-fab{position:fixed;bottom:24px;right:28px;z-index:90;
+  width:56px;height:56px;border-radius:50%;background:var(--orange);color:#fff;
+  border:none;cursor:pointer;box-shadow:0 4px 20px rgba(232,99,46,0.35);
+  display:flex;align-items:center;justify-content:center;transition:var(--transition);font-size:1.4rem}
+.ai-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(232,99,46,0.45)}
+.ai-panel{position:fixed;bottom:90px;right:28px;z-index:89;width:340px;max-width:calc(100vw - 56px);
+  background:#fff;border-radius:var(--radius);box-shadow:0 12px 40px rgba(0,0,0,0.15);
+  display:flex;flex-direction:column;overflow:hidden}
+.ai-panel .ai-header{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;background:var(--orange);color:#fff;font-weight:600;font-size:0.95rem}
+.ai-panel .ai-header button{background:none;border:none;color:#fff;cursor:pointer;font-size:1.2rem}
+.ai-panel .ai-body{padding:14px 16px;max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.ai-msg{font-size:0.88rem;line-height:1.5}
+.ai-msg.bot{background:var(--orange-light);padding:10px 14px;border-radius:12px 12px 12px 4px;color:var(--text)}
+.ai-msg.user{background:#f0f0f0;padding:10px 14px;border-radius:12px 12px 4px 12px;color:var(--text);align-self:flex-end}
+.ai-panel .ai-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px}
+.ai-quick button{flex:1 1 auto;padding:8px 12px;border-radius:16px;
+  border:1.5px solid var(--orange);background:#fff;color:var(--orange);font-size:0.8rem;
+  cursor:pointer;white-space:nowrap;transition:var(--transition);font-weight:500}
+.ai-quick button:hover{background:var(--orange);color:#fff}
+
+/* ===== Responsive ===== */
+@media(max-width:860px){
+  .app{flex-direction:column}.cart-area{flex:0 0 auto;position:relative;height:auto;max-height:50vh;border-left:none;border-top:2px solid var(--orange)}
+  .menu-area{padding-bottom:16px}
+}
+@media(max-width:640px){
+  .menu-grid{grid-template-columns:repeat(2,1fr)}
+  .cart-area{max-height:45vh}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ====== 左侧菜品区 ====== -->
+  <main class="menu-area">
+    <div class="header">
+      <h1>🍜 老街食堂</h1>
+      <p class="tagline">家的味道，就在老街</p>
+    </div>
+
+    <!-- 分类标签 -->
+    <div class="cat-tabs" id="catTabs">
+      <button class="cat-tab active" data-cat="all">全部</button>
+      <button class="cat-tab" data-cat="hot">🔥 热菜</button>
+      <button class="cat-tab" data-cat="cold">🥒 凉菜</button>
+      <button class="cat-tab" data-cat="staple">🍚 主食</button>
+      <button class="cat-tab" data-cat="drink">🥤 饮品</button>
+    </div>
+
+    <!-- 菜品网格 -->
+    <div class="menu-grid" id="menuGrid"></div>
+  </main>
+
+  <!-- ====== 右侧购物车 ====== -->
+  <aside class="cart-area" id="cartArea">
+    <h2>🛒 我的订单</h2>
+    <div class="cart-list" id="cartList"></div>
+    <div class="cart-footer" id="cartFooter"></div>
+    <!-- 已提交订单 -->
+    <div class="submitted-section" id="submittedSection" style="display:none">
+      <h3>📋 已下单</h3>
+      <div class="submitted-list" id="submittedList"></div>
+      <div class="checkout-hint">💡 请前往前台结账，结账后记录将自动清除</div>
+    </div>
+  </aside>
+</div>
+
+<!-- 订单提交弹窗 -->
+<div class="modal-overlay" id="modalOverlay" style="display:none">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- AI 助手 -->
+<button class="ai-fab" id="aiFab" title="问AI推荐">🤖</button>
+<div class="ai-panel" id="aiPanel" style="display:none">
+  <div class="ai-header">
+    <span>🤖 老街小助手</span>
+    <button id="aiClose">✕</button>
+  </div>
+  <div class="ai-body" id="aiBody"></div>
+  <div class="ai-quick" id="aiQuick"></div>
+</div>
+
+<script>
+// ============================================================
+// 菜单数据 — 修改这里即可替换菜单内容
+// ============================================================
+const MENU_DATA = [
+  {id:1,name:'红烧肉',cat:'hot',price:38,desc:'肥而不腻，入口即化',img:'https://loremflickr.com/cache/resized/8057_8235103321_b838bfe2c6_z_400_280_nofilter.jpg'},
+  {id:2,name:'番茄炒蛋',cat:'hot',price:18,desc:'经典家常，酸甜可口',img:'https://loremflickr.com/cache/resized/65535_52370599828_295a3948ed_400_280_nofilter.jpg'},
+  {id:3,name:'酸辣土豆丝',cat:'cold',price:12,desc:'爽脆开胃，下饭神器',img:'https://loremflickr.com/cache/resized/8596_15821422544_9269d038b2_400_280_nofilter.jpg'},
+  {id:4,name:'可乐鸡翅',cat:'hot',price:32,desc:'甜咸适口，老少皆宜',img:'https://loremflickr.com/cache/resized/65535_50554774593_dc3e469a94_400_280_nofilter.jpg'},
+  {id:5,name:'麻婆豆腐',cat:'hot',price:22,desc:'麻辣鲜香，川味经典',img:'https://loremflickr.com/cache/resized/5147_5598592917_50580c9ba5_400_280_nofilter.jpg'},
+  {id:6,name:'蒜蓉西兰花',cat:'cold',price:16,desc:'清爽健康，蒜香浓郁',img:'https://loremflickr.com/cache/resized/65535_54202665485_5ddf4c058b_z_400_280_nofilter.jpg'},
+  {id:7,name:'米饭',cat:'staple',price:2,desc:'粒粒分明，软糯香甜',img:'https://loremflickr.com/cache/resized/4111_5188947101_392173862b_z_400_280_nofilter.jpg'},
+  {id:8,name:'紫菜蛋花汤',cat:'drink',price:8,desc:'鲜美解腻，暖胃首选',img:'https://loremflickr.com/cache/resized/3465_3974087855_0cccf683e3_400_280_nofilter.jpg'},
+  {id:9,name:'冰可乐',cat:'drink',price:5,desc:'畅爽冰凉，解辣必备',img:'https://loremflickr.com/cache/resized/65535_54234562326_11c57199d8_z_400_280_nofilter.jpg'},
+];
+
+// ============================================================
+// 状态管理
+// ============================================================
+const state = {cart:{},currentCat:'all',submittedOrders:[],orderCounter:1};
+
+// ============================================================
+// DOM 引用
+// ============================================================
+const $menuGrid  = document.getElementById('menuGrid');
+const $cartList  = document.getElementById('cartList');
+const $cartFooter= document.getElementById('cartFooter');
+const $modalOver = document.getElementById('modalOverlay');
+const $modalCont = document.getElementById('modalContent');
+const $aiFab     = document.getElementById('aiFab');
+const $aiPanel   = document.getElementById('aiPanel');
+const $aiBody    = document.getElementById('aiBody');
+const $aiQuick   = document.getElementById('aiQuick');
+
+// ============================================================
+// 渲染菜品网格
+// ============================================================
+function renderMenu(){
+  const filtered = state.currentCat==='all'
+    ? MENU_DATA
+    : MENU_DATA.filter(m=>m.cat===state.currentCat);
+
+  $menuGrid.innerHTML = filtered.map(m=>{
+    const qty = state.cart[m.id]||0;
+    return `
+    <div class="menu-card">
+      <div class="img-wrap"><div class="img-placeholder">📷<span>图片可定制</span></div></div>
+      <div class="info">
+        <div class="name">${m.name}</div>
+        <div class="desc">${m.desc}</div>
+        <div class="price-row">
+          <span class="price"><span class="unit">¥</span>${m.price}</span>
+          <div class="qty-ctrl">
+            ${qty>0 ? `<button class="qty-btn minus" onclick="changeQty(${m.id},-1)">−</button><span class="qty-num">${qty}</span>` : ''}
+            <button class="qty-btn plus" onclick="changeQty(${m.id},1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// 修改购物车数量
+// ============================================================
+function changeQty(id, delta){
+  if(!state.cart[id]) state.cart[id]=0;
+  state.cart[id]+=delta;
+  if(state.cart[id]<=0) delete state.cart[id];
+  renderAll();
+}
+
+// ============================================================
+// 渲染购物车
+// ============================================================
+function renderCart(){
+  const items = Object.entries(state.cart).map(([id,qty])=>{
+    const m = MENU_DATA.find(x=>x.id===+id);
+    return {...m,qty};
+  }).filter(Boolean);
+
+  if(items.length===0){
+    $cartList.innerHTML = `
+    <div class="cart-empty">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+      <p style="font-size:0.9rem">购物车还是空的</p>
+      <p style="font-size:0.78rem">快去挑选喜欢的菜品吧~</p>
+    </div>`;
+    $cartFooter.innerHTML='';
+    return;
+  }
+
+  const subtotal  = items.reduce((s,i)=>s+i.price*i.qty,0);
+  const count     = items.reduce((s,i)=>s+i.qty,0);
+  const promo     = subtotal>=50 ? 5 : 0;
+  const total     = subtotal - promo;
+
+  $cartList.innerHTML = items.map(i=>`
+    <div class="cart-item">
+      <span class="ci-name">${i.name}</span>
+      <span class="ci-price">¥${i.price}</span>
+      <span class="ci-qty">
+        <button class="qty-btn minus" style="width:22px;height:22px;font-size:0.8rem" onclick="changeQty(${i.id},-1)">−</button>
+        <span class="qty-num">${i.qty}</span>
+        <button class="qty-btn plus" style="width:22px;height:22px;font-size:0.8rem" onclick="changeQty(${i.id},1)">+</button>
+      </span>
+      <span class="ci-subtotal">¥${i.price*i.qty}</span>
+      <button class="ci-del" onclick="removeItem(${i.id})" title="删除">🗑</button>
+    </div>
+  `).join('');
+
+  $cartFooter.innerHTML = `
+    <div class="row"><span>共 ${count} 件商品</span><span>¥${subtotal}</span></div>
+    ${promo>0 ? `<div class="row promo"><span>🎉 满50减5</span><span>-¥${promo}</span></div>` : ''}
+    ${subtotal<50 && subtotal>0 ? `<div class="row" style="font-size:0.78rem">还差 ¥${50-subtotal} 享满减优惠</div>` : ''}
+    <div class="row total"><span>实付</span><span class="val">¥${total}</span></div>
+    <button class="btn-submit" onclick="submitOrder()" ${items.length===0?'disabled':''}>📋 提交订单</button>
+  `;
+}
+
+function removeItem(id){delete state.cart[id];renderAll();}
+
+// ============================================================
+// 提交订单
+// ============================================================
+function submitOrder(){
+  const items = Object.entries(state.cart).map(([id,qty])=>{
+    const m = MENU_DATA.find(x=>x.id===+id);
+    return {...m,qty};
+  }).filter(Boolean);
+  if(!items.length) return;
+
+  const subtotal = items.reduce((s,i)=>s+i.price*i.qty,0);
+  const promo    = subtotal>=50 ? 5 : 0;
+  const total    = subtotal - promo;
+  const orderNum = String(state.orderCounter).padStart(3,'0');
+
+  $modalCont.innerHTML = `
+    <div class="check-icon">✅</div>
+    <h3>订单 #${orderNum} 提交成功！</h3>
+    <p style="color:var(--text-light);font-size:0.88rem">请凭此页面取餐</p>
+    <div class="order-items">
+      ${items.map(i=>`<div class="oi-row"><span>${i.name} ×${i.qty}</span><span>¥${i.price*i.qty}</span></div>`).join('')}
+      ${promo>0 ? `<div class="oi-row" style="color:#27ae60"><span>满减优惠</span><span>-¥${promo}</span></div>` : ''}
+    </div>
+    <div class="order-total">实付 ¥${total}</div>
+    <button class="btn-close" onclick="closeAndClearCart()">知道了</button>
+  `;
+  $modalOver.style.display='flex';
+}
+
+function closeAndClearCart(){
+  // 保存当前订单
+  const items = Object.entries(state.cart).map(([id,qty])=>{
+    const m = MENU_DATA.find(x=>x.id===+id);
+    return {...m,qty};
+  }).filter(Boolean);
+  if(items.length){
+    const subtotal = items.reduce((s,i)=>s+i.price*i.qty,0);
+    const promo    = subtotal>=50 ? 5 : 0;
+    const now = new Date();
+    state.submittedOrders.unshift({
+      id: String(state.orderCounter).padStart(3,'0'),
+      time: now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0'),
+      items,
+      subtotal,
+      promo,
+      total: subtotal - promo
+    });
+    state.orderCounter++;
+    state.cart = {};
+  }
+  $modalOver.style.display='none';
+  renderAll();
+}
+
+function closeModal(){closeAndClearCart()}
+$modalOver.addEventListener('click',function(e){if(e.target===this)closeAndClearCart()});
+
+// ============================================================
+// 已提交订单渲染
+// ============================================================
+function renderSubmittedOrders(){
+  const sec = document.getElementById('submittedSection');
+  const list = document.getElementById('submittedList');
+  if(!state.submittedOrders.length){
+    sec.style.display='none';
+    return;
+  }
+  sec.style.display='flex';
+  list.innerHTML = state.submittedOrders.map(o=>`
+    <div class="order-card">
+      <div class="oc-header">
+        <span class="oc-id">#${o.id}</span>
+        <span class="oc-time">${o.time}</span>
+      </div>
+      <div class="oc-items">${o.items.map(i=>i.name+' ×'+i.qty).join('、')}</div>
+      <div class="oc-total">小计 <span class="val">¥${o.total}</span></div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// AI 聊天（前端模拟，预留 sendToAI 接口）
+// ============================================================
+const QUICK_REPLIES = [
+  {label:'推荐招牌菜',reply:'为您推荐：🥇 红烧肉 — 我们的头号招牌，肥而不腻入口即化！🥈 可乐鸡翅 — 甜咸适口，大人小孩都爱吃。🥉 麻婆豆腐 — 麻辣鲜香，配米饭一绝！'},
+  {label:'我喜欢吃辣',reply:'嗜辣的朋友试试这些：🌶️ 麻婆豆腐 — 川味麻辣经典；🌶️ 酸辣土豆丝 — 爽脆又开胃。怕太辣的话来瓶冰可乐解辣！'},
+  {label:'今天有什么优惠',reply:'🎉 今日优惠：满 ¥50 减 ¥5！点一份红烧肉（¥38）+ 番茄炒蛋（¥18）刚好 ¥56，立省 ¥5，再加碗米饭只要 ¥2，超划算~'},
+];
+
+let aiOpen = false;
+
+function toggleAI(){
+  aiOpen=!aiOpen;
+  $aiPanel.style.display=aiOpen?'flex':'none';
+  if(aiOpen && !$aiBody.innerHTML){
+    $aiBody.innerHTML = `<div class="ai-msg bot">您好！我是老街食堂的智能助手，可以根据您的口味推荐菜品哦~</div>`;
+    $aiQuick.innerHTML = QUICK_REPLIES.map(q=>`<button onclick="sendToAI('${q.label}')">${q.label}</button>`).join('');
+  }
+}
+
+// ★ 预留接口：后续接入 DeepSeek API 只需修改此函数 ★
+function sendToAI(message){
+  // 显示用户消息
+  $aiBody.innerHTML += `<div class="ai-msg user">${message}</div>`;
+  // 查找匹配的快捷回复
+  const match = QUICK_REPLIES.find(q=>q.label===message);
+  const reply = match ? match.reply : '感谢您的咨询！目前我还在学习更多菜品知识，您可以尝试点击下方的快捷选项哦~';
+  // 模拟延迟
+  setTimeout(()=>{
+    $aiBody.innerHTML += `<div class="ai-msg bot">${reply}</div>`;
+    $aiBody.scrollTop=$aiBody.scrollHeight;
+  },400);
+  $aiBody.scrollTop=$aiBody.scrollHeight;
+}
+
+// ============================================================
+// 分类切换
+// ============================================================
+document.getElementById('catTabs').addEventListener('click',(e)=>{
+  if(!e.target.classList.contains('cat-tab')) return;
+  document.querySelectorAll('.cat-tab').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  state.currentCat = e.target.dataset.cat;
+  renderMenu();
+});
+
+// ============================================================
+// AI 悬浮按钮
+// ============================================================
+$aiFab.addEventListener('click',toggleAI);
+document.getElementById('aiClose').addEventListener('click',toggleAI);
+
+// ============================================================
+// 全局渲染
+// ============================================================
+function renderAll(){renderMenu();renderCart();renderSubmittedOrders();}
+
+// 初始化
+renderAll();
+</script>
+
+</body>
+</html>
